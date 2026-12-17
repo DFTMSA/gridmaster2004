@@ -1,3 +1,4 @@
 localhost-server-update_custom.sh
 localhost-server-start_custom.sh
 
+.vscode/*
