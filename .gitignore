@@ -1,4 +1,7 @@
-localhost-server-update_custom.sh
-localhost-server-start_custom.sh
+map_editor/demon_ruins/
+map_editor/m34_75/
+map_editor/m45_151/
+map_editor/m51_160/
 
 .vscode/*
+.venv/
