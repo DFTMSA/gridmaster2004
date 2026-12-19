@@ -15,10 +15,10 @@ if not exist "%REPO_DIR%Engine-TS\package.json" (
 )
 
 
-bun --cwd="%REPO_DIR%Engine-TS" install
+bun --cwd="%REPO_DIR%Engine-TS" run "%REPO_DIR%Engine-TS\tools\pack\Clean.ts"
 if errorlevel 1 exit /b %errorlevel%
 
-bun --cwd="%REPO_DIR%Engine-TS" run "%REPO_DIR%Engine-TS\tools\pack\Clean.ts"
+bun --cwd="%REPO_DIR%Engine-TS" install
 if errorlevel 1 exit /b %errorlevel%
 
 bun --cwd="%REPO_DIR%Engine-TS" run "%REPO_DIR%Engine-TS\tools\server\setup.ts"

@@ -14,6 +14,6 @@ if [ ! -f "$REPO_DIR/Engine-TS/package.json" ]; then
 	exit 1
 fi
 
-bun --cwd="$REPO_DIR/Engine-TS" install
 bun --cwd="$REPO_DIR/Engine-TS" run "$REPO_DIR/Engine-TS/tools/pack/Clean.ts"
+bun --cwd="$REPO_DIR/Engine-TS" install
 bun --cwd="$REPO_DIR/Engine-TS" run "$REPO_DIR/Engine-TS/tools/server/setup.ts"
