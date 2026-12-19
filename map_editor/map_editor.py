@@ -37,6 +37,9 @@ def main(map_name: str) -> None:
 
     map_dict = {"demon_ruins": "../content/maps/m51_160.jm2"}
 
+    with open(f"{map_name}/loc_data.txt", "r") as file:
+        loc_data = file.readlines()
+
     with open(map_dict[map_name], "w") as file:
         file.write("==== MAP ====\n")
         for i in range(num_tile):
@@ -57,6 +60,11 @@ def main(map_name: str) -> None:
                 line = line + "\n"
                 file.write(line)
 
+        file.writelines(loc_data)
+
+        file.writelines(["==== NPC ====\n",
+                         "0 32 32: 1017\n",
+                         "o 28 32: 1018\n"])
 
 def read_layer(filename: str):
     im = Image.open(filename).convert('L')
