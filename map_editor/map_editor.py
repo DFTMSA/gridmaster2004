@@ -1,22 +1,68 @@
-import argsparse
-import matplotlib.pyplot as plt
+import argparse
+import os
+from typing import TYPE_CHECKING
+from PIL import Image
+import subprocess
 
-parser = argsparse.ArgumentParser(prog='2004scape')
-parser.add_argument('filename')
+if TYPE_CHECKING:
+    from PIL.PixelAccess import PixelAccess
 
-def main() -> None:
-    tilemap = {0: "u48", 20: "u72", 40: "u55"}
-    # wall = o42 ?
+parser = argparse.ArgumentParser(prog='2004scape')
+parser.add_argument('map_name')
+
+def main(map_name: str) -> None:
     num_tile = 64
 
+    if not os.path.isdir(map_name):
+        raise ValueError(f"Directory {map_name} does not exist.")
+
+    aseprite_file = f"{map_name}.aseprite"
+    if not os.path.isfile(f"{map_name}/{aseprite_file}"):
+        raise ValueError(f"{map_name}/{aseprite_file} not found.")
+
+    cmd = ["aseprite","-b", aseprite_file, "--save-as", "{layer}.png"]
+    subprocess.run(cmd, cwd=map_name, capture_output=True)
+
+    # if not os.path.isfile(f"{img_dir}/heightmap.png"):
+    #     raise ValueError(f"heightmap.png not found in {img_dir}")
+    #
+    overlay_file = f"{map_name}/overlay.png"
+    underlay_file = f"{map_name}/underlay.png"
+    height_file = f"{map_name}/height.png"
+    flag_file = f"{map_name}/flag.png"
+
+    overlay = read_layer(overlay_file)
+    underlay = read_layer(underlay_file)
+    height = read_layer(height_file)
+    flag = read_layer(flag_file)
+
+    map_dict = {"demon_ruins": "m51_160.jm2"}
+
+    with open(map_dict[map_name], "w") as file:
+        file.write("==== MAP ====\n")
+        for i in range(num_tile):
+            for j in range(num_tile):
+                line = f"0 {i} {j}:"
+                if height[j, i] > 0:
+                    line = line + f" h{height[j, i]}"
+                if overlay[j, i] > 0:
+                    line = line + f" o{overlay[j, i]}"
+                if flag[j, i] > 0:
+                    line = line + f" f{flag[j, i]}"
+                if underlay[j, i] > 0:
+                    line = line + f" u{underlay[j, i]}"
+                line = line + "\n"
+                file.write(line)
 
 
-    heightmap = 0
-    tilemap = 0
-
+def read_layer(filename: str) -> PixelAccess:
+    im = Image.open(filename).convert('L')
+    im = im.rotate(270)
+    return im.load()
 
 
 
 if __name__ == "__main__":
     args = parser.parse_args()
-    main()
+    map_name = args.map_name
+    main(map_name)
