@@ -1,11 +1,7 @@
 import argparse
 import os
-from typing import TYPE_CHECKING
 from PIL import Image
-import subprocess
-
-if TYPE_CHECKING:
-    from PIL.PixelAccess import PixelAccess
+import numpy as np
 
 parser = argparse.ArgumentParser(prog='2004scape')
 parser.add_argument('map_name')
@@ -16,37 +12,84 @@ def main(map_name: str) -> None:
 
     map_dir = "../content/maps"
     filename = f"{map_dir}/{map_name}.jm2"
-    if not os.path.isdir(filename):
-        raise ValueError(f"Directory {filename} does not exist.")
+    if not os.path.isfile(filename):
+        raise ValueError(f"File {filename} does not exist.")
+
+    out_dir = map_name
+    if not os.path.isdir(out_dir):
+        os.mkdir(out_dir)
+
+
+    overlay = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    overlay_shape = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    overlay_rotation = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    underlay = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    height = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    flag = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+
+    with open(filename, "r") as file:
+        lines = file.readlines()
+
+    del(lines[0])
+    for line in lines:
+        if line == "\n":
+            break
+        line = line.replace("\n", "")
+        parts = line.split(":")
+        print(line)
+
+        tile_id = parts[0].split()
+        print(tile_id)
+
+        level = int(tile_id[0])
+        if level > 0:
+            break
+        x = int(tile_id[1])
+        y = int(tile_id[2])
+
+        tile_vars = parts[1].split()
+        for tile_var in tile_vars:
+            if tile_var[0] == "h":
+                height[x, y] = int(tile_var[1:])
+
+            if tile_var[0] == "o":
+                items = tile_var.split(";")
+                overlay[x, y] = int(items[0][1:])
+                if len(items) >= 2:
+                    overlay_shape[x, y] = int(items[1])
+                if len(items) == 3:
+                    overlay_rotation[x, y] = int(items[2])
+
+            if tile_var[0] == "f":
+                flag[x, y] = int(tile_var[1:])
+
+            if tile_var[0] == "u":
+                underlay[x, y] = int(tile_var[1:])
 
 
     overlay_file = f"{map_name}/overlay.png"
+    overlay_shape_file = f"{map_name}/overlay_shape.png"
+    overlay_rotation_file = f"{map_name}/overlay_rotation.png"
     underlay_file = f"{map_name}/underlay.png"
     height_file = f"{map_name}/height.png"
     flag_file = f"{map_name}/flag.png"
 
-    overlay = read_layer(overlay_file)
-    underlay = read_layer(underlay_file)
-    height = read_layer(height_file)
-    flag = read_layer(flag_file)
+    write_to_img(overlay_file, overlay, num_tile)
+    write_to_img(overlay_shape_file, overlay_shape, num_tile)
+    write_to_img(overlay_rotation_file, overlay_rotation, num_tile)
+    write_to_img(underlay_file, underlay, num_tile)
+    write_to_img(height_file, height, num_tile)
+    write_to_img(flag_file, flag, num_tile)
 
-    map_dict = {"demon_ruins": "m51_160.jm2"}
 
-    with open(map_dict[map_name], "w") as file:
-        file.write("==== MAP ====\n")
-        for i in range(num_tile):
-            for j in range(num_tile):
-                line = f"0 {i} {j}:"
-                if height[j, i] > 0:
-                    line = line + f" h{height[j, i]}"
-                if overlay[j, i] > 0:
-                    line = line + f" o{overlay[j, i]}"
-                if flag[j, i] > 0:
-                    line = line + f" f{flag[j, i]}"
-                if underlay[j, i] > 0:
-                    line = line + f" u{underlay[j, i]}"
-                line = line + "\n"
-                file.write(line)
+def write_to_img(filename: str, data: np.ndarray, num_tile: int) -> None:
+    im = Image.new('L', (num_tile, num_tile))
+    pix = im.load()
+    for y in range(num_tile):
+        for x in range(num_tile):
+            pix[x, y] = int(data[x, y])
+
+    im.save(filename)
 
 
 if __name__ == "__main__":

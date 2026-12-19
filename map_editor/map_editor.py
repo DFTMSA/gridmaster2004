@@ -1,11 +1,8 @@
 import argparse
 import os
-from typing import TYPE_CHECKING
 from PIL import Image
 import subprocess
 
-if TYPE_CHECKING:
-    from PIL.PixelAccess import PixelAccess
 
 parser = argparse.ArgumentParser(prog='2004scape')
 parser.add_argument('map_name')
@@ -16,27 +13,29 @@ def main(map_name: str) -> None:
     if not os.path.isdir(map_name):
         raise ValueError(f"Directory {map_name} does not exist.")
 
-    aseprite_file = f"{map_name}.aseprite"
-    if not os.path.isfile(f"{map_name}/{aseprite_file}"):
-        raise ValueError(f"{map_name}/{aseprite_file} not found.")
-
-    cmd = ["aseprite","-b", aseprite_file, "--save-as", "{layer}.png"]
-    subprocess.run(cmd, cwd=map_name, capture_output=True)
-
-    # if not os.path.isfile(f"{img_dir}/heightmap.png"):
-    #     raise ValueError(f"heightmap.png not found in {img_dir}")
+    # aseprite_file = f"{map_name}.aseprite"
+    # if not os.path.isfile(f"{map_name}/{aseprite_file}"):
+    #     raise ValueError(f"{map_name}/{aseprite_file} not found.")
     #
+    # cmd = ["aseprite","-b", aseprite_file, "--save-as", "{layer}.png"]
+    # subprocess.run(cmd, cwd=map_name, capture_output=True)
+
+
     overlay_file = f"{map_name}/overlay.png"
+    overlay_shape_file = f"{map_name}/overlay_shape.png"
+    overlay_rotation_file = f"{map_name}/overlay_rotation.png"
     underlay_file = f"{map_name}/underlay.png"
     height_file = f"{map_name}/height.png"
     flag_file = f"{map_name}/flag.png"
 
     overlay = read_layer(overlay_file)
+    overlay_shape = read_layer(overlay_shape_file)
+    overlay_rotation = read_layer(overlay_rotation_file)
     underlay = read_layer(underlay_file)
     height = read_layer(height_file)
     flag = read_layer(flag_file)
 
-    map_dict = {"demon_ruins": "m51_160.jm2"}
+    map_dict = {"demon_ruins": "../content/maps/m51_160.jm2"}
 
     with open(map_dict[map_name], "w") as file:
         file.write("==== MAP ====\n")
@@ -47,6 +46,10 @@ def main(map_name: str) -> None:
                     line = line + f" h{height[j, i]}"
                 if overlay[j, i] > 0:
                     line = line + f" o{overlay[j, i]}"
+                if overlay_shape[j, i] > 0:
+                    line = line + f";{overlay_shape[j, i]}"
+                if overlay_rotation[j, i] > 0:
+                    line = line + f";{overlay_rotation[j, i]}"
                 if flag[j, i] > 0:
                     line = line + f" f{flag[j, i]}"
                 if underlay[j, i] > 0:
@@ -55,7 +58,7 @@ def main(map_name: str) -> None:
                 file.write(line)
 
 
-def read_layer(filename: str) -> PixelAccess:
+def read_layer(filename: str):
     im = Image.open(filename).convert('L')
     im = im.rotate(270)
     return im.load()
