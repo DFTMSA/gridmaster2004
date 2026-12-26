@@ -16,48 +16,49 @@ def main(map_name: str) -> None:
     if not os.path.isfile(filename):
         raise ValueError(f"File {filename} does not exist.")
 
-    # read_map_info(filename)
-    read_loc_info(filename)
+    read_map_info(filename, num_tile)
+    # read_loc_info(filename)
 
 
-def read_loc_info(filename: str) -> None:
-    num_tile = 64
+# def read_loc_info(filename: str) -> None:
+#     num_tile = 64
+#
+#     with open(filename, "r") as file:
+#         lines = file.readlines()
+#
+#     lines = [line.replace("\n", "") for line in lines]
+#     start = -1
+#     end = -1
+#     for lineno, line in enumerate(lines):
+#         if line == "==== LOC ====":
+#             start = lineno + 1
+#         if line == "":
+#             if start != -1:
+#                 end = lineno
+#                 break
+#
+#
+#
+#     loc_info = lines[start:end]
+#     loc = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+#     for line in loc_info:
+#         parts = line.split(":")
+#         tile_id = parts[0].split()
+#         level = int(tile_id[0])
+#         if level > 0:
+#             break
+#         x = int(tile_id[1])
+#         y = int(tile_id[2])
+#
+#         tile_vars = parts[1].split()
+#         loc[x, y] = tile_vars[0]
+#         if loc[x, y] != 1502:
+#             loc[x, y] = 0
+#         else:
+#             loc[x, y] = 255
+#
+#     write_to_img("demon_ruins/loc.png", loc, num_tile)
 
-    with open(filename, "r") as file:
-        lines = file.readlines()
-
-    lines = [line.replace("\n", "") for line in lines]
-    start = -1
-    end = -1
-    for lineno, line in enumerate(lines):
-        if line == "==== LOC ====":
-            start = lineno + 1
-        if line == "":
-            if start != -1:
-                end = lineno
-                break
-
-
-
-    loc_info = lines[start:end]
-    loc = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    for line in loc_info:
-        parts = line.split(":")
-        tile_id = parts[0].split()
-        level = int(tile_id[0])
-        if level > 0:
-            break
-        x = int(tile_id[1])
-        y = int(tile_id[2])
-
-        tile_vars = parts[1].split()
-        loc[x, y] = tile_vars[0]
-        if loc[x, y] != 1502:
-            loc[x, y] = 0
-        else:
-            loc[x, y] = 255
-
-    write_to_img("demon_ruins/loc.png", loc, num_tile)
     # locs = []
     # for line in loc_info:
     #     parts = line.split(":")
@@ -66,7 +67,7 @@ def read_loc_info(filename: str) -> None:
     #         locs.append(loc)
     #
     # locs.sort()
-
+    #
     # df = pd.read_csv("../content/pack/loc.pack", index_col=0, sep="=", header=None)
     # for loc in locs:
     #     print(df.loc[loc, 1])
@@ -75,17 +76,17 @@ def read_loc_info(filename: str) -> None:
 
 
 
-def read_map_info(filename: str) -> None:
+def read_map_info(filename: str, num_tile: int) -> None:
     out_dir = map_name
     if not os.path.isdir(out_dir):
         os.mkdir(out_dir)
 
-    overlay = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    overlay_shape = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    overlay_rotation = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    underlay = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    height = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
-    flag = np.zeros(shape=(num_tile, num_tile), dtype=np.int16)
+    overlay = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
+    overlay_shape = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
+    overlay_rotation = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
+    underlay = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
+    height = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
+    flag = np.zeros(shape=(num_tile, num_tile, 4), dtype=np.int16)
 
     with open(filename, "r") as file:
         lines = file.readlines()
@@ -96,43 +97,40 @@ def read_map_info(filename: str) -> None:
             break
         line = line.replace("\n", "")
         parts = line.split(":")
-        print(line)
 
         tile_id = parts[0].split()
-        print(tile_id)
 
         level = int(tile_id[0])
-        if level > 0:
-            break
+
         x = int(tile_id[1])
         y = int(tile_id[2])
 
         tile_vars = parts[1].split()
         for tile_var in tile_vars:
             if tile_var[0] == "h":
-                height[x, y] = int(tile_var[1:])
+                height[y, x, level] = int(tile_var[1:])
 
             if tile_var[0] == "o":
                 items = tile_var.split(";")
-                overlay[x, y] = int(items[0][1:])
+                overlay[y, x, level] = int(items[0][1:])
                 if len(items) >= 2:
-                    overlay_shape[x, y] = int(items[1])
+                    overlay_shape[y, x, level] = int(items[1])
                 if len(items) == 3:
-                    overlay_rotation[x, y] = int(items[2])
+                    overlay_rotation[y, x, level] = int(items[2])
 
             if tile_var[0] == "f":
-                flag[x, y] = int(tile_var[1:])
+                flag[y, x, level] = int(tile_var[1:])
 
             if tile_var[0] == "u":
-                underlay[x, y] = int(tile_var[1:])
+                underlay[y, x, level] = int(tile_var[1:])
 
 
-    overlay_file = f"{map_name}/overlay.png"
-    overlay_shape_file = f"{map_name}/overlay_shape.png"
-    overlay_rotation_file = f"{map_name}/overlay_rotation.png"
-    underlay_file = f"{map_name}/underlay.png"
-    height_file = f"{map_name}/height.png"
-    flag_file = f"{map_name}/flag.png"
+    overlay_file = f"{map_name}/overlay"
+    overlay_shape_file = f"{map_name}/overlay_shape"
+    overlay_rotation_file = f"{map_name}/overlay_rotation"
+    underlay_file = f"{map_name}/underlay"
+    height_file = f"{map_name}/height"
+    flag_file = f"{map_name}/flag"
 
     write_to_img(overlay_file, overlay, num_tile)
     write_to_img(overlay_shape_file, overlay_shape, num_tile)
@@ -143,13 +141,13 @@ def read_map_info(filename: str) -> None:
 
 
 def write_to_img(filename: str, data: np.ndarray, num_tile: int) -> None:
-    im = Image.new('L', (num_tile, num_tile))
-    pix = im.load()
-    for y in range(num_tile):
+    for level in range(4):
+        im = Image.new('L', (num_tile, num_tile))
+        pix = im.load()
         for x in range(num_tile):
-            pix[x, y] = int(data[x, y])
-
-    im.save(filename)
+            for y in range(num_tile):
+                pix[x, num_tile-1-y] = int(data[y, x, level])
+        im.save(f"{filename}_{level}.png")
 
 
 if __name__ == "__main__":
